@@ -6,6 +6,7 @@ module i2c_master(
 	output reg [7:0] dato_leido,
 	output reg 		  listo,
 	output reg       sig_byte,
+	output reg       ack_ok,
 	inout wire       sda,
 	inout wire       scl
 );
@@ -40,7 +41,6 @@ module i2c_master(
 	reg [7:0] dato_rx;
 	reg [2:0] bit_cnt;
 	reg [1:0] fase;
-	reg ack_ok;
 	reg leer_rw;
 	
 	always @(posedge clk or negedge rst_n) begin
@@ -52,6 +52,7 @@ module i2c_master(
 			listo    <= 1'b0;
 			dato_leido <= 8'd0;
 			sig_byte <= 1'b0;
+			ack_ok   <= 1'b0;
 		end else begin
 			listo    <= 1'b0;
 			sig_byte <= 1'b0;
