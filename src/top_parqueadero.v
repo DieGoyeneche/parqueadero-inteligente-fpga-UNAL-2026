@@ -1,33 +1,83 @@
 module top_parqueadero (
-    input  wire       clk,               // Reloj 50 MHz (Pin físico de la FPGA)
-    input  wire       rst_n,             // Botón de Reset (Pin físico)
-    input  wire [3:0] switches_prueba,   // Switches físicos para probar sin sensores aún
-    output wire [2:0] leds_cupos_libres, // LEDs físicos para ver los cupos disponibles
-    output wire       pin_servo_pwm      // Pin físico hacia el servomotor
+	input wire clk,
+	input wire rst_n,
+	output wire [2:0] led_espacios,
+	output wire led_com_error,
+	output wire servo_motor,
+	inout wire sda,
+	inout wire scl
 );
 
-    // Cable interno que une ambos módulos
-    wire senal_abrir_barrera;
+wire iniciar;
+wire [7:0] dato;
+wire mas;
+wire listo;
+wire [7:0] dato_leido;
+wire ack_ok;
 
-    // 1. Instancia del módulo de control y conteo
-	 // u_control es nombre de instancia. Etiquetas para identificar cada bloque en el diagrama esquemático de Quartus. 
-	 // formato: .puerto_del_modulo (cable_del_top)
-    control_parqueadero u_control (
-        .clk               (clk),
-        .reset_n           (rst_n),
-        .espacios_ocupados (switches_prueba),
-        .sensor_entrada    (1'b1),
-        .cupos_libres      (leds_cupos_libres),
-        .abrir_barrera     (senal_abrir_barrera)
-    );
+wire [3:0] sensores;
+wire [1:0] sensores2 ;
+wire hay_cupo;
+wire abrir;
 
-    // 2. Instancia del módulo PWM del servomotor
-	 // u_control es nombre de instancia. Etiquetas para identificar cada bloque en el diagrama esquemático de Quartus. 
-    servo_pwm u_servo (
-        .clk     			 (clk),
-        .reset_n   		 (rst_n),
-        .abrir_barrera   (senal_abrir_barrera),
-        .pwm_out 			 (pin_servo_pwm)
-    );
+
+
+assign hay_cupo = (led_espacios != 3'd0); 
+
+servo_pwm u_servo(
+	.clk	(clk),
+	.reset_n (rst_n),
+	.abrir_barrera(abrir),
+	.pwm_out (servo_motor)
+);
+
+i2c_master u_i2c (
+	.clk (clk),
+	.rst_n (rst_n),
+	.iniciar(iniciar),
+	.mas (mas),
+	.dato (dato),
+	.dato_leido (dato_leido),
+	.listo (listo),
+	.sig_byte (),
+	.ack_ok (ack_ok),
+	.sda (sda),
+	.scl (scl)
+);
+
+lector_sensores u_lector_sensores (
+	.clk (clk),
+	.rst_n (rst_n),
+	.iniciar(iniciar),
+	.dato (dato),
+	.mas (mas),
+	.listo(listo),
+	.dato_leido (dato_leido),
+	.ack_ok (ack_ok),
+	.sensores (sensores),
+	.sensores2 (sensores2),
+	.valido (),
+	.error (led_com_error)
+);
+
+control_parqueadero u_control (
+	.clk (clk),
+	.reset_n (rst_n),
+	.espacios_ocupados (sensores),
+	.sensor_entrada (1'b0),
+	.cupos_libres (led_espacios),
+	.abrir_barrera ()
+);
+
+barrera_fsm u_barrera (
+	.clk (clk),
+	.rst_n (rst_n),
+	.hay_cupo (hay_cupo),
+	.sens_a (sensores2[0]),
+	.sens_b (sensores2[1]),
+	.abrir (abrir)
+);
+
+
 
 endmodule

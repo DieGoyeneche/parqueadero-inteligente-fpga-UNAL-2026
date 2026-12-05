@@ -9,6 +9,7 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 		input wire        ack_ok,
 		
 		output reg  [3:0] sensores,  //1 = cupo ocupado
+		output reg  [1:0] sensores2,
 		output reg        valido,
 		output reg        error
 );
@@ -28,6 +29,7 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 				cnt    <= 19'd0;
 				iniciar<= 1'b0;
 				sensores <= 4'b0;
+				sensores2 <= 2'b0;
 				valido <= 1'b0;
 				error  <= 1'b0;
 			end else begin
@@ -48,6 +50,7 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 					ESPERAR_LISTO:	if(listo) begin
 											if (ack_ok) begin
 												sensores <= ~ dato_leido [7:4];
+												sensores2 <= ~ dato_leido [1:0];
 												valido   <= 1'b1;
 												error    <= 1'b0;
 											end else
