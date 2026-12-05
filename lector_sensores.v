@@ -21,20 +21,20 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 		
 		localparam ESPERAR = 2'b00, PEDIR = 2'b01, ESPERAR_LISTO = 2'b10;
 		
-		always @(posedge clk or rst_n negedge) begin
+		always @(posedge clk or negedge rst_n) begin
 		
 			if (!rst_n) begin
 				estado <= ESPERAR;
 				cnt    <= 19'd0;
 				iniciar<= 1'b0;
-				sensosres <= 4'b0;
+				sensores <= 4'b0;
 				valido <= 1'b0;
 				error  <= 1'b0;
 			end else begin
 				iniciar <= 1'b0;
 				valido  <= 1'b0;
 				case(estado)
-					ESPERAR:estado <= if (cnt == PERIODO -1) begin
+					ESPERAR:if (cnt == PERIODO -1) begin
 												cnt <= 19'd0;
 												estado <= PEDIR;
 											end
@@ -42,7 +42,7 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 											
 					PEDIR:	begin
 									iniciar <= 1'b1;
-									estadp  <= ESPERAR_LISTO;
+									estado  <= ESPERAR_LISTO;
 								end
 								
 					ESPERAR_LISTO:	if(listo) begin
@@ -57,6 +57,5 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 					default: estado <= ESPERAR;
 				endcase
 			end
-		end
-		
+		end	
 endmodule
