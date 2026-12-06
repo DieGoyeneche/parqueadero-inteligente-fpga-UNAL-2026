@@ -40,7 +40,7 @@ module lector_sensores #(parameter PERIODO = 500_000)(
 												cnt <= 19'd0;
 												estado <= PEDIR;
 											end
-											else cnt <= cnt + 1;
+											else cnt <= cnt + 19'd1;
 											
 					PEDIR:	begin
 									iniciar <= 1'b1;

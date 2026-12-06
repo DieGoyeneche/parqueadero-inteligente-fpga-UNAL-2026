@@ -131,7 +131,7 @@ module i2c_master(
 								2'd2: dato_rx <= {dato_rx[6:0], sda_in};  
 								2'd3: begin
 										scl_bajo <= 1'b1;
-										bit_cnt  <= bit_cnt + 1;
+										bit_cnt  <= bit_cnt + 3'd1;
 										if (bit_cnt == 3'd7) estado <= NACK;
 										end
 							endcase
