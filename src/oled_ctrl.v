@@ -11,9 +11,11 @@ module oled_ctrl #(
     input  wire       listo,
     input  wire       sig_byte
 );
+    localparam T_CONFIG = 2'd0, T_CURSOR = 2'd1, T_DATOS = 2'd2, T_ENCENDER = 2'd3;
+    reg [1:0] tipo;
+    reg [2:0] pagina;
+    reg [7:0] idx;
 
-    localparam N = 25;
-    reg [4:0]  idx;
 
     reg [7:0]  rom;
     always @(*) begin
@@ -36,13 +38,52 @@ module oled_ctrl #(
             5'd20: rom = 8'hDB;  5'd21: rom = 8'h40;   // voltaje de apagado
             5'd22: rom = 8'hA4;             // mostrar la memoria
             5'd23: rom = 8'hA6;             // normal, no invertido
-            5'd24: rom = 8'hAF;             // ¡encender!
+                         
             default: rom = 8'h00;
         endcase  
     end
 
-    assign dato = rom;
-    assign mas  = (idx < N);
+    reg[7:0] byte_tx;
+    reg[7:0] largo; //numero de bytes de la transaccion actual
+
+    always @(*) begin
+        case (tipo)
+        T_CONFIG    : begin
+          byte_tx = rom;
+          largo = 8'd24; // 78, 00 y 22 comandos
+        end
+        T_CURSOR: begin
+          largo = 8'd5;  // 78, 00, pagina, col baja, col alta
+          case (idx)
+            8'd0: byte_tx = 8'h78;
+            8'd1: byte_tx = 8'h00;
+            8'd2: byte_tx = 8'hB0 + pagina;
+            8'd3: byte_tx = SH1106 ? 8'h02 : 8'h00;
+            8'd4: byte_tx = 8'h10; 
+            default: byte_tx = 8'h00;
+          endcase
+        end
+        T_DATOS: begin
+          largo = 8'd130;
+          if (idx == 8'd0) byte_tx = 8'h78;
+          else if (idx == 8'd1) byte_tx = 8'h40;
+          else             byte_tx = 8'h00;
+        end
+        T_ENCENDER: begin
+          largo = 8'd3;
+          if(idx == 8'd0) byte_tx = 8'h78;
+          else if (idx == 8'd1) byte_tx = 8'h00;
+          else                  byte_tx = 8'hAF;
+
+        end
+             
+    endcase
+        
+    end
+
+
+    assign dato = byte_tx;
+    assign mas  = (idx < largo);
 
     //FSM
     localparam ARRANQUE  = 2'd0, PEDIR = 2'd1, ENVIANDO = 2'd2, HECHO = 2'd3;
@@ -53,21 +94,44 @@ module oled_ctrl #(
         if (!rst_n) begin
           estado <= ARRANQUE;
           cnt     <= 23'd0;
-          idx     <= 5'd0;
+          idx     <= 8'd0;
           iniciar <= 1'b0;
+          tipo    <= T_CONFIG;
+          pagina  <= 3'd0;
         end else begin
           iniciar <= 1'b0;
-          if (sig_byte) idx <= idx + 5'd1;
+          if (sig_byte) idx <= idx + 8'd1;
 
           case (estado)
            ARRANQUE : if (cnt == ESPERA_INICIAL -1) estado <= PEDIR;
                       else cnt <= cnt + 23'd1;
            PEDIR    : begin
-                         idx <= 5'd0;
+                         idx <= 8'd0;
                          iniciar <= 1'b1;
                          estado  <= ENVIANDO;
                       end
-           ENVIANDO: if (listo) estado <= HECHO;
+           ENVIANDO: if (listo) begin
+                        case (tipo)
+                        T_CONFIG: begin
+                          tipo <= T_CURSOR;
+                          pagina <= 3'd0;
+                          estado <= PEDIR;
+                        end
+                        T_CURSOR: begin
+                          tipo  <= T_DATOS;
+                          estado <= PEDIR;
+                        end
+                        T_DATOS: if(pagina == 3'd7) begin
+                           tipo <= T_ENCENDER;
+                           estado <= PEDIR;
+                        end else begin
+                           pagina <= pagina + 3'd1;
+                           tipo   <= T_CURSOR;
+                           estado <= PEDIR;
+                        end
+                        T_ENCENDER: estado <= HECHO;
+                        endcase
+           end
            HECHO:;
             default: estado <= ARRANQUE;
           endcase

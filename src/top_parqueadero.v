@@ -8,12 +8,25 @@ module top_parqueadero (
 	inout wire scl
 );
 
-wire iniciar;
-wire [7:0] dato;
-wire mas;
-wire listo;
 wire [7:0] dato_leido;
 wire ack_ok;
+
+wire lec_iniciar;
+wire [7:0] lec_dato;
+wire lec_mas;
+wire lec_listo;
+
+wire oled_iniciar;
+wire [7:0] oled_dato;
+wire oled_mas;
+wire oled_listo;
+wire oled_sig_byte;
+
+wire m_iniciar;
+wire [7:0] m_dato;
+wire m_mas;
+wire m_listo;
+wire m_sig_byte;
 
 wire [3:0] sensores;
 wire [1:0] sensores2 ;
@@ -34,12 +47,12 @@ servo_pwm u_servo(
 i2c_master u_i2c (
 	.clk (clk),
 	.rst_n (rst_n),
-	.iniciar(iniciar),
-	.mas (mas),
-	.dato (dato),
+	.iniciar(m_iniciar),
+	.mas (m_mas),
+	.dato (m_dato),
 	.dato_leido (dato_leido),
-	.listo (listo),
-	.sig_byte (),
+	.listo (m_listo),
+	.sig_byte (m_sig_byte),
 	.ack_ok (ack_ok),
 	.sda (sda),
 	.scl (scl)
@@ -48,10 +61,10 @@ i2c_master u_i2c (
 lector_sensores u_lector_sensores (
 	.clk (clk),
 	.rst_n (rst_n),
-	.iniciar(iniciar),
-	.dato (dato),
-	.mas (mas),
-	.listo(listo),
+	.iniciar(lec_iniciar),
+	.dato (lec_dato),
+	.mas (lec_mas),
+	.listo(lec_listo),
 	.dato_leido (dato_leido),
 	.ack_ok (ack_ok),
 	.sensores (sensores),
@@ -77,6 +90,43 @@ barrera_fsm u_barrera (
 	.sens_b (sensores2[1]),
 	.abrir (abrir)
 );
+
+arbitro_i2c u_arbitro(
+	.clk (clk),
+	.rst_n (rst_n),
+	.lec_iniciar(lec_iniciar),
+	.lec_dato (lec_dato),
+	.lec_mas (lec_mas),
+	.lec_listo (lec_listo),
+	.lec_sig_byte(), //vacio porque nunca leemos mas de un byte
+
+	.oled_iniciar(oled_iniciar),
+	.oled_dato(oled_dato),
+	.oled_mas(oled_mas),
+	.oled_listo(oled_listo),
+	.oled_sig_byte(oled_sig_byte),
+
+	.m_iniciar(m_iniciar),
+	.m_dato(m_dato),
+	.m_mas(m_mas),
+	.m_listo(m_listo),
+	.m_sig_byte(m_sig_byte)
+);
+
+oled_ctrl u_oled(
+	.clk(clk),
+	.rst_n(rst_n),
+
+	.iniciar(oled_iniciar),
+	.dato(oled_dato),
+	.mas(oled_mas),
+	.listo(oled_listo),
+	.sig_byte(oled_sig_byte)
+);
+
+
+
+
 
 
 
