@@ -26,9 +26,17 @@ module servo_pwm (
         
 		//Cuando reset_n == 0, entra en un estado inicial seguro
 		if (!reset_n) begin							
-            contador <= 20'd0;						//El contador inicia en 0
+            /*contador <= 20'd0;						//El contador inicia en 0
             pulso_actual <= ancho_pulso;            //Posición actual en 0 grados
-            pwm_out  <= 1'b0;						//La salida PWM se apaga (0)
+            pwm_out  <= 1'b0;						//La salida PWM se apaga (0)*/
+
+            pulso_actual <= PULSO_CERRAR;           //Fija la meta directamente en 0 grados
+            if (contador < PERIODO_20MS - 1)
+                contador <= contador + 20'd1;
+            else
+                contador <= 20'd0;
+
+            pwm_out <= (contador < PULSO_CERRAR) ? 1'b1 : 1'b0;
         end 
 		  
 		//Funcionamiento normal (cuando reset_n no está presionado)
