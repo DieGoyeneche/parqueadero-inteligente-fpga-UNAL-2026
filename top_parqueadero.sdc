@@ -5,6 +5,7 @@ create_clock -name clk -period 20.000 [get_ports clk]
 # Calcula automáticamente la incertidumbre del reloj
 derive_clock_uncertainty
 
-# Entradas y salidas lentas (switches, botón, LEDs, servo): no se analizan en tiempo
-set_false_path -from [get_ports {rst_n switches_prueba[*]}]
-set_false_path -to   [get_ports {leds_cupos_libres[*] pin_servo_pwm}]
+# Señales lentas: no se analizan en tiempo
+#   rst_n: botón;  sda/scl: I2C a 100 kHz;  LEDs y servo: cambian despacio
+set_false_path -from [get_ports {rst_n sda scl}]
+set_false_path -to   [get_ports {led_espacios[*] led_com_error servo_motor sda scl}]
