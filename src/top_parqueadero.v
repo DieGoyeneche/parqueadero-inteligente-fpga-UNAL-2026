@@ -33,9 +33,13 @@ wire [1:0] sensores2 ;
 wire hay_cupo;
 wire abrir;
 
+wire entro, salio;
+wire [2:0] adentro, libres, en_via;
 
 
-assign hay_cupo = (led_espacios != 3'd0); 
+
+
+assign hay_cupo = (adentro < 3'd4); 
 
 servo_pwm u_servo(
 	.clk	(clk),
@@ -88,7 +92,9 @@ barrera_fsm u_barrera (
 	.hay_cupo (hay_cupo),
 	.sens_a (sensores2[0]),
 	.sens_b (sensores2[1]),
-	.abrir (abrir)
+	.abrir (abrir),
+	.entro (entro),
+	.salio (salio)
 );
 
 arbitro_i2c u_arbitro(
@@ -113,6 +119,17 @@ arbitro_i2c u_arbitro(
 	.m_sig_byte(m_sig_byte)
 );
 
+contador_carros u_contador (
+	.clk (clk),
+	.rst_n(rst_n),
+	.entro(entro),
+	.salio(salio),
+	.ocupado(sensores),
+	.adentro(adentro),
+	.libres(libres),
+	.en_via(en_via)
+);
+
 oled_ctrl u_oled(
 	.clk(clk),
 	.rst_n(rst_n),
@@ -121,7 +138,10 @@ oled_ctrl u_oled(
 	.dato(oled_dato),
 	.mas(oled_mas),
 	.listo(oled_listo),
-	.sig_byte(oled_sig_byte)
+	.sig_byte(oled_sig_byte),
+	.ocupado (sensores),
+	.libres (libres),
+	.en_via (en_via)
 );
 
 
