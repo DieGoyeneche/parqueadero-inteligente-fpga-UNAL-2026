@@ -68,4 +68,14 @@ set_global_assignment -name VERILOG_FILE src/servo_pwm.v
 set_global_assignment -name VERILOG_FILE src/tick_gen.v
 set_global_assignment -name VERILOG_FILE src/arbitro_i2c.v
 set_global_assignment -name VERILOG_FILE src/oled_ctrl.v
+set_location_assignment PIN_23 -to clk
+set_location_assignment PIN_90 -to rst_n
+set_location_assignment PIN_42 -to scl
+set_location_assignment PIN_43 -to sda
+set_location_assignment PIN_54 -to servo_motor
+set_location_assignment PIN_69 -to led_espacios[0]
+set_location_assignment PIN_70 -to led_espacios[1]
+set_location_assignment PIN_71 -to led_espacios[2]
+set_location_assignment PIN_84 -to led_com_error
+
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
