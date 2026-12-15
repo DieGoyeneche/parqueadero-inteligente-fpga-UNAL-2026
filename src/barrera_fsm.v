@@ -1,7 +1,6 @@
 module barrera_fsm #(
 	parameter ARREPENTIDO = 150_000_000, // 3 s SEGUIDOS sin nadie en los sensores -> cierra
-	parameter CIERRE      = 25_000_000,  // 0.5 s abierta despues de que el ultimo carro pasa
-	parameter FILTRO      = 10_000_000   // 0.2 s libre el sensor = paso un carro (ignora parpadeos)
+	parameter CIERRE      = 25_000_000   // 0.5 s abierta despues de que el carro pasa
 )(
 	input wire clk,rst_n,
 	input wire hay_cupo,
@@ -51,19 +50,14 @@ module barrera_fsm #(
 		
 		// el carro esta en B: mientras lo tape, el tiempo vuelve a 0;
 		// cuando lo suelta, espera CIERRE ciclos antes de cerrar
-		// cada vez que B queda libre FILTRO ciclos, paso un carro (cuenta);
-		// si otro carro tapa B antes del cierre, el tiempo vuelve a 0 y se
-		// contara de nuevo cuando lo suelte
 		ENTRANDO_2: begin
 			if (sens_b)
 				tiempo <= 29'd0;
-			else begin
+			else if (tiempo == CIERRE - 1) begin
+				estado <= CERRADA;
+				entro  <= 1'b1;
+			end else
 				tiempo <= tiempo + 29'd1;
-				if (tiempo == FILTRO - 1)
-					entro  <= 1'b1;
-				if (tiempo == CIERRE - 1)
-					estado <= CERRADA;
-			end
 		end
 		
 		SALIENDO_1: begin
@@ -80,13 +74,11 @@ module barrera_fsm #(
 		SALIENDO_2: begin
 			if (sens_a)
 				tiempo <= 29'd0;
-			else begin
+			else if (tiempo == CIERRE - 1) begin
+				estado <= CERRADA;
+				salio  <= 1'b1;
+			end else
 				tiempo <= tiempo + 29'd1;
-				if (tiempo == FILTRO - 1)
-					salio  <= 1'b1;
-				if (tiempo == CIERRE - 1)
-					estado <= CERRADA;
-			end
 		end
 		
 		default: estado <= CERRADA;

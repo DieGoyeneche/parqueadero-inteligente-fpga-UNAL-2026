@@ -33,6 +33,12 @@ wire [1:0] sensores2 ;
 wire hay_cupo;
 wire abrir;
 
+// los LED de la placa encienden con 0: se invierten aqui
+wire [2:0] cupos_libres;
+wire error_i2c;
+assign led_espacios  = ~cupos_libres;
+assign led_com_error = ~error_i2c;
+
 wire entro, salio;
 wire [2:0] adentro, libres, en_via;
 
@@ -74,7 +80,7 @@ lector_sensores u_lector_sensores (
 	.sensores (sensores),
 	.sensores2 (sensores2),
 	.valido (),
-	.error (led_com_error)
+	.error (error_i2c)
 );
 
 control_parqueadero u_control (
@@ -82,7 +88,7 @@ control_parqueadero u_control (
 	.reset_n (rst_n),
 	.espacios_ocupados (sensores),
 	.sensor_entrada (1'b0),
-	.cupos_libres (led_espacios),
+	.cupos_libres (cupos_libres),
 	.abrir_barrera ()
 );
 
